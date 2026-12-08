@@ -24,7 +24,7 @@
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
     <section class="bg-white rounded-xl shadow p-5 space-y-4">
       <h2 class="text-base font-bold text-slate-900">1. Subir archivo de clientes (.xlsx, .xls, .csv)</h2>
-      <p class="text-sm text-slate-600">Columnas recomendadas: <strong>Nombre</strong>, <strong>Telefono</strong>, <strong>Semanas</strong>, <strong>Monto</strong>, <strong>Monto a cancelar</strong>.</p>
+      <p class="text-sm text-slate-600">Columnas recomendadas: <strong>Nombre</strong>, <strong>Telefono</strong>, <strong>Semanas</strong>, <strong>Monto</strong>, <strong>Saldo total/financiado</strong>.</p>
       <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="block w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#006847] file:text-white hover:file:bg-[#005238] cursor-pointer" />
       <div id="statusMsg" class="text-sm text-slate-500">Aún no se ha cargado ningún archivo.</div>
     </section>
@@ -54,7 +54,7 @@
 
 Estimado(a) {nombre},
 
-Por medio de la presente le notificamos formalmente que su crédito presenta un atraso acumulado de {semanas} semana(s), por un saldo vencido aproximado de L. {monto}, siendo el monto total a cancelar de L. {monto_cancelar}.
+Por medio de la presente le notificamos formalmente que su crédito presenta un atraso acumulado de {semanas} semana(s), por un pago requerido hasta hoy aproximado de L. {monto}, siendo el saldo total/financiado de L. {monto_cancelar}.
 
 A pesar de los requerimientos previos realizados, la obligación continúa pendiente de regularización. En consecuencia, su cuenta ha sido turnada al área correspondiente para dar inicio al procedimiento de cobro judicial y medidas precautorias / de embargo conforme a la legislación vigente en Honduras, lo cual puede implicar costos adicionales, comisiones y afectación a sus bienes o ingresos.
 
@@ -77,8 +77,8 @@ Gestión de Cobranza — Banco Azteca de Honduras`;
 
     function downloadTemplate() {
       const sample = [
-        { Nombre: 'Carlos Martínez', Telefono: '99887766', Semanas: 4, Monto: '4,850.00', 'Monto a cancelar': '12,400.00' },
-        { Nombre: 'María López', Telefono: '50497766554', Semanas: 6, Monto: '7,200.00', 'Monto a cancelar': '18,950.00' }
+        { Nombre: 'Carlos Martínez', Telefono: '99887766', Semanas: 4, Monto: '4,850.00', 'Saldo total/financiado': '12,400.00' },
+        { Nombre: 'María López', Telefono: '50497766554', Semanas: 6, Monto: '7,200.00', 'Saldo total/financiado': '18,950.00' }
       ];
       const ws = XLSX.utils.json_to_sheet(sample);
       const wb = XLSX.utils.book_new();
@@ -117,7 +117,7 @@ Gestión de Cobranza — Banco Azteca de Honduras`;
         telefono: normalizePhone(pickField(r, ['telefono', 'teléfono', 'celular', 'whatsapp', 'phone'])),
         semanas: pickField(r, ['semanas', 'semanas de adeudo', 'atraso', 'weeks']) || '0',
         monto: pickField(r, ['monto', 'cantidad', 'cantidad en lempiras', 'saldo', 'lempiras']) || '0.00',
-        montoCancelar: pickField(r, ['monto a cancelar', 'monto cancelar', 'cancelar', 'liquidar', 'saldo total', 'total']) || '0.00'
+        montoCancelar: pickField(r, ['saldo total/financiado', 'saldo total / financiado', 'monto a cancelar', 'monto cancelar', 'cancelar', 'liquidar', 'saldo total', 'total']) || '0.00'
       })).filter(c => c.telefono.length >= 8);
 
       sentSet.clear();
@@ -165,8 +165,8 @@ Gestión de Cobranza — Banco Azteca de Honduras`;
               </div>
               <p class="text-sm text-slate-600">
                 Semanas: <strong>${c.semanas}</strong> · 
-                Monto vencido: <strong>L. ${c.monto}</strong> · 
-                Monto a cancelar: <strong class="text-red-700">L. ${c.montoCancelar}</strong>
+                Pago requerido hasta hoy: <strong>L. ${c.monto}</strong> · 
+                Saldo total/financiado: <strong class="text-red-700">L. ${c.montoCancelar}</strong>
               </p>
             </div>
             <button onclick="sendWhatsApp(${c.id})" class="bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow shrink-0">
