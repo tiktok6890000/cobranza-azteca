@@ -24,7 +24,7 @@
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
     <section class="bg-white rounded-xl shadow p-5 space-y-4">
       <h2 class="text-base font-bold text-slate-900">1. Subir archivo de clientes (.xlsx, .xls, .csv)</h2>
-      <p class="text-sm text-slate-600">Columnas recomendadas: <strong>Nombre</strong>, <strong>Telefono</strong>, <strong>Semanas</strong>, <strong>Monto</strong>.</p>
+      <p class="text-sm text-slate-600">Columnas recomendadas: <strong>Nombre</strong>, <strong>Telefono</strong>, <strong>Semanas</strong>, <strong>Monto</strong>, <strong>Monto a cancelar</strong>.</p>
       <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="block w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#006847] file:text-white hover:file:bg-[#005238] cursor-pointer" />
       <div id="statusMsg" class="text-sm text-slate-500">Aún no se ha cargado ningún archivo.</div>
     </section>
@@ -34,8 +34,8 @@
         <h2 class="text-base font-bold text-slate-900">2. Mensaje predeterminado de embargo</h2>
         <button onclick="resetTemplate()" class="text-xs text-[#006847] underline font-medium">Restaurar texto</button>
       </div>
-      <p class="text-xs text-slate-500">Variables disponibles: <code>{nombre}</code>, <code>{semanas}</code>, <code>{monto}</code></p>
-      <textarea id="messageTemplate" rows="8" class="w-full rounded-lg border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#006847]"></textarea>
+      <p class="text-xs text-slate-500">Variables disponibles: <code>{nombre}</code>, <code>{semanas}</code>, <code>{monto}</code>, <code>{monto_cancelar}</code></p>
+      <textarea id="messageTemplate" rows="9" class="w-full rounded-lg border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#006847]"></textarea>
     </section>
 
     <section class="bg-white rounded-xl shadow p-5 space-y-4">
@@ -54,7 +54,7 @@
 
 Estimado(a) {nombre},
 
-Por medio de la presente le notificamos formalmente que su crédito presenta un atraso acumulado de {semanas} semana(s), por un saldo vencido aproximado de L. {monto}.
+Por medio de la presente le notificamos formalmente que su crédito presenta un atraso acumulado de {semanas} semana(s), por un saldo vencido aproximado de L. {monto}, siendo el monto total a cancelar de L. {monto_cancelar}.
 
 A pesar de los requerimientos previos realizados, la obligación continúa pendiente de regularización. En consecuencia, su cuenta ha sido turnada al área correspondiente para dar inicio al procedimiento de cobro judicial y medidas precautorias / de embargo conforme a la legislación vigente en Honduras, lo cual puede implicar costos adicionales, comisiones y afectación a sus bienes o ingresos.
 
@@ -77,8 +77,8 @@ Gestión de Cobranza — Banco Azteca de Honduras`;
 
     function downloadTemplate() {
       const sample = [
-        { Nombre: 'Carlos Martínez', Telefono: '99887766', Semanas: 4, Monto: '4,850.00' },
-        { Nombre: 'María López', Telefono: '50497766554', Semanas: 6, Monto: '7,200.00' }
+        { Nombre: 'Carlos Martínez', Telefono: '99887766', Semanas: 4, Monto: '4,850.00', 'Monto a cancelar': '12,400.00' },
+        { Nombre: 'María López', Telefono: '50497766554', Semanas: 6, Monto: '7,200.00', 'Monto a cancelar': '18,950.00' }
       ];
       const ws = XLSX.utils.json_to_sheet(sample);
       const wb = XLSX.utils.book_new();
@@ -116,7 +116,8 @@ Gestión de Cobranza — Banco Azteca de Honduras`;
         nombre: pickField(r, ['nombre', 'cliente', 'nombre del cliente', 'name']) || `Cliente ${idx + 1}`,
         telefono: normalizePhone(pickField(r, ['telefono', 'teléfono', 'celular', 'whatsapp', 'phone'])),
         semanas: pickField(r, ['semanas', 'semanas de adeudo', 'atraso', 'weeks']) || '0',
-        monto: pickField(r, ['monto', 'cantidad', 'cantidad en lempiras', 'saldo', 'lempiras']) || '0.00'
+        monto: pickField(r, ['monto', 'cantidad', 'cantidad en lempiras', 'saldo', 'lempiras']) || '0.00',
+        montoCancelar: pickField(r, ['monto a cancelar', 'monto cancelar', 'cancelar', 'liquidar', 'saldo total', 'total']) || '0.00'
       })).filter(c => c.telefono.length >= 8);
 
       sentSet.clear();
@@ -128,7 +129,8 @@ Gestión de Cobranza — Banco Azteca de Honduras`;
       return templateEl.value
         .replaceAll('{nombre}', client.nombre)
         .replaceAll('{semanas}', client.semanas)
-        .replaceAll('{monto}', client.monto);
+        .replaceAll('{monto}', client.monto)
+        .replaceAll('{monto_cancelar}', client.montoCancelar);
     }
 
     function sendWhatsApp(id) {
@@ -161,7 +163,11 @@ Gestión de Cobranza — Banco Azteca de Honduras`;
                 <span class="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded">+${c.telefono}</span>
                 ${isSent ? '<span class="text-xs bg-emerald-100 text-[#006847] font-semibold px-2 py-0.5 rounded">Enviado</span>' : ''}
               </div>
-              <p class="text-sm text-slate-600">Semanas de adeudo: <strong>${c.semanas}</strong> · Monto: <strong>L. ${c.monto}</strong></p>
+              <p class="text-sm text-slate-600">
+                Semanas: <strong>${c.semanas}</strong> · 
+                Monto vencido: <strong>L. ${c.monto}</strong> · 
+                Monto a cancelar: <strong class="text-red-700">L. ${c.montoCancelar}</strong>
+              </p>
             </div>
             <button onclick="sendWhatsApp(${c.id})" class="bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow shrink-0">
               Enviar WhatsApp
